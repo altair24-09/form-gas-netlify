@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <title>Admin Dashboard PPPK</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+  const BASE_URL = "<?= ScriptApp.getService().getUrl(); ?>";
+</script>
+
+<style>
+:root {
+  --green: #10B981;
+  --blue: #1E3A8A;
+  --orange: #F59E0B;
+  --white: #F9F6EE;
+  --bg: #F3F4F6;
+  --text-main: #1F2937;
+  --card-shadow: 0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;font-family:'Poppins',sans-serif}
+body{margin:0;background:var(--bg);color:var(--text-main)}
+header{
+  background:linear-gradient(135deg,var(--white),#3B82F6);
+  padding:20px 40px;display:flex;align-items:center;gap:20px;
+  box-shadow:var(--card-shadow)
+}
+header img{height:60px}
+.container{padding:40px;max-width:1400px;margin:auto}
+
+nav a:hover {
+  color: #1E40AF;
+  border-bottom: 2px solid #1E40AF;
+  padding-bottom: 2px;
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:24px;margin-bottom:40px
+}
+.card{
+  background:#fff;border-radius:16px;padding:24px;
+  box-shadow:var(--card-shadow)
+}
+.card h3{margin:0 0 10px;font-size:14px;color:#6B7280}
+.card b{font-size:34px;color:var(--blue)}
+
+.layout-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:24px
+}
+@media(max-width:900px){
+  .layout-grid{grid-template-columns:1fr}
+}
+
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:12px;border-bottom:1px solid #E5E7EB;font-size:13px}
+th{background:#F9FAFB;text-align:left}
+
+button{
+  width:100%;padding:12px;border:none;border-radius:8px;
+  background:var(--blue);color:white;font-weight:600;cursor:pointer
+}
+button:disabled{background:#9CA3AF}
+
+.reset-box input{
+  width:100%;padding:12px;margin:12px 0;
+  border-radius:8px;border:1px solid #D1D5DB
+}
+</style>
+</head>
+
+<body>
+
+<header style="display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #e5e7eb;">
+  
+  <div style="display:flex; align-items:center; gap:16px;">
+    <img src="https://lh3.googleusercontent.com/d/1EV2vWxgrNLBDXnYf43HqpW0MDHLa3T-b" style="height:60px;">
+    
+    <div>
+      <h1 style="margin:0;color:#1F2937;">Dashboard Admin SiDOK-ASN</h1>
+      <small style="color:#1F2937;">
+        BKPSDM Kabupaten Sumbawa
+      </small>
+    </div>
+  </div>
+
+  <!-- MENU NAVIGASI -->
+  <nav style="display:flex; gap:20px; font-weight:600;">
+    <a href="https://script.google.com/macros/s/AKfycbzPVry9nJGkAOPwxhNBfPmiWKLiz-F9uZFcQdaDuMrScNDghAa4FJJM0J-WJlW3lG-V/exec?" style="text-decoration:none; color:#F9F6EE;">HOME</a>
+    <a href="https://script.google.com/macros/s/AKfycbzPVry9nJGkAOPwxhNBfPmiWKLiz-F9uZFcQdaDuMrScNDghAa4FJJM0J-WJlW3lG-V/exec?page=status" style="text-decoration:none; color:#F9F6EE;">Status</a>
+  </nav>
+
+</header>
+
+</header>
+
+<div class="container">
+
+  <!-- STATISTIK UTAMA -->
+  <div class="cards">
+    <div class="card"><h3>Total Data Pegawai</h3><b id="totalDocs">...</b></div>
+    <div class="card"><h3>Sudah Unduh</h3><b id="downloaded" style="color:var(--green)">...</b></div>
+    <div class="card"><h3>Belum Unduh</h3><b id="notDownloaded" style="color:var(--orange)">...</b></div>
+    <div class="card"><h3>Aktivitas Hari Ini</h3><b id="today">...</b></div>
+  </div>
+<!-- TOMBOL REMINDER -->
+<div class="card" style="margin-bottom:30px">
+  <h3 style="font-size:18px;font-weight:600;margin-bottom:15px">
+    Email Reminder
+  </h3>
+
+  <button onclick="kirimReminder()" id="btnReminder">
+    Kirim Reminder ke Pegawai Belum Unduh
+  </button>
+
+  <div id="reminderResult" style="margin-top:15px;font-size:13px;color:#6B7280;"></div>
+</div>
+  
+
+  <div class="layout-grid">
+
+    <!-- CHART -->
+    <div class="card">
+      <h3 style="font-size:18px;font-weight:600">Statistik Unduhan</h3>
+      <canvas id="chart"></canvas>
+    </div>
+
+    <!-- RESET + LAST DOWNLOAD -->
+    <div>
+
+      <div class="card reset-box" style="margin-bottom:24px">
+        <h3 style="font-size:18px;font-weight:600">Reset Kuota Unduh</h3>
+        <input type="number" id="nipReset" placeholder="Masukkan NIP 18 digit">
+        <button onclick="resetKuota()" id="btnReset">
+          Reset Kuota Pegawai
+        </button>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:18px;font-weight:600">
+          10 Unduhan Terakhir
+        </h3>
+        <table id="tblLast">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>NIP</th>
+              <th>NIK</th>
+              <th>IP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4">Memuat...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+<!-- ANALYTICS TEKNIS -->
+  <div class="card" style="margin-bottom:30px">
+    <h3 style="font-size:18px;font-weight:600;margin-bottom:15px">
+      Analytics Teknis
+    </h3>
+
+    <p>Total Log Download: <span id="totalLog">-</span></p>
+    <p>Unique IP: <span id="uniqueIP">-</span></p>
+
+    <h4>Distribusi Device</h4>
+    <ul>
+      <li>Windows: <span id="winCount">-</span></li>
+      <li>Android: <span id="androidCount">-</span></li>
+      <li>iPhone/iPad: <span id="iphoneCount">-</span></li>
+      <li>Etc: <span id="otherCount">-</span></li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+let chart;
+
+window.onload = loadDashboard;
+
+function loadDashboard(){
+  google.script.run.withSuccessHandler(renderDashboard)
+                   .getAdminStats();
+}
+
+function renderDashboard(res){
+
+  // Statistik utama
+  totalDocs.innerText = res.totalDocs;
+  downloaded.innerText = res.downloadedUsers;
+  notDownloaded.innerText = res.notDownloaded;
+  today.innerText = res.todayCount;
+
+  // Analytics teknis
+  totalLog.innerText = res.totalDownloadLog;
+  uniqueIP.innerText = res.uniqueIPCount;
+  winCount.innerText = res.deviceStats.Windows;
+  androidCount.innerText = res.deviceStats.Android;
+  iphoneCount.innerText = res.deviceStats.iPhone;
+  otherCount.innerText = res.deviceStats.Other;
+
+  // Chart
+  drawChart(res);
+
+  // Last Downloads
+  const tb = document.querySelector("#tblLast tbody");
+  tb.innerHTML = "";
+
+  if(!res.lastDownloads.length){
+    tb.innerHTML = "<tr><td colspan='4'>Belum ada aktivitas</td></tr>";
+    return;
+  }
+
+  res.lastDownloads.forEach(r=>{
+    tb.innerHTML += `
+      <tr>
+        <td>${r.tanggal}</td>
+        <td>${r.nip}</td>
+        <td>${r.nik}</td>
+        <td>${r.ip}</td>
+      </tr>`;
+  });
+}
+
+function drawChart(res){
+  const ctx = document.getElementById('chart');
+  if(chart) chart.destroy();
+
+  chart = new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['Sudah Unduh','Belum Unduh'],
+      datasets:[{
+        data:[res.downloadedUsers,res.notDownloaded],
+        backgroundColor:['#10B981','#F59E0B']
+      }]
+    },
+    options:{
+      responsive:true,
+      cutout:'65%',
+      plugins:{legend:{position:'bottom'}}
+    }
+  });
+}
+
+function resetKuota(){
+  const nip = nipReset.value.trim();
+  if(!nip){
+    Swal.fire("Perhatian","NIP wajib diisi","warning");
+    return;
+  }
+
+  Swal.fire({
+    title:"Konfirmasi",
+    text:`Reset kuota untuk NIP ${nip}?`,
+    icon:"question",
+    showCancelButton:true
+  }).then(res=>{
+    if(!res.isConfirmed) return;
+
+    btnReset.disabled = true;
+    btnReset.innerText = "Memproses...";
+
+    google.script.run
+      .withSuccessHandler(()=>{
+        btnReset.disabled = false;
+        btnReset.innerText = "Reset Kuota Pegawai";
+        nipReset.value = "";
+        Swal.fire("Berhasil","Kuota telah direset","success");
+        loadDashboard();
+      })
+      .withFailureHandler(()=>{
+        btnReset.disabled = false;
+        btnReset.innerText = "Reset Kuota Pegawai";
+        Swal.fire("Gagal","Terjadi kesalahan server","error");
+      })
+      .resetDownloadByNip(nip);
+  });
+}
+
+function kirimReminder(){
+
+  Swal.fire({
+    title:"Kirim Email Reminder?",
+    text:"Email akan dikirim ke seluruh pegawai yang belum melakukan unduh dokumen.",
+    icon:"question",
+    showCancelButton:true,
+    confirmButtonText:"Ya, Kirim"
+  }).then(res=>{
+
+    if(!res.isConfirmed) return;
+
+    btnReminder.disabled = true;
+    btnReminder.innerText = "Mengirim Email...";
+
+    google.script.run
+      .withSuccessHandler(r=>{
+
+        btnReminder.disabled = false;
+        btnReminder.innerText = "Kirim Reminder ke Pegawai Belum Unduh";
+
+        Swal.fire(
+          "Selesai",
+          `Total Target: ${r.total}\nBerhasil Terkirim: ${r.success}`,
+          "success"
+        );
+
+        reminderResult.innerHTML =
+          `Target: <b>${r.total}</b> | Berhasil: <b>${r.success}</b>`;
+
+      })
+      .withFailureHandler(err=>{
+
+        btnReminder.disabled = false;
+        btnReminder.innerText = "Kirim Reminder ke Pegawai Belum Unduh";
+
+        Swal.fire("Gagal","Terjadi kesalahan server","error");
+        console.error(err);
+      })
+      .sendReminderBatch();
+  });
+}
+</script>
+
+</body>
+</html>

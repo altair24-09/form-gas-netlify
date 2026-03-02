@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <title>Status Unduhan Pegawai</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+:root {
+  --green: #10B981;
+  --blue: #1E3A8A;
+  --blue-light: #3B82F6;
+  --orange: #F59E0B;
+  --white: #F9F6EE;
+  --bg: #F3F4F6;
+  --text: #1F2937;
+}
+
+* { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text-main); }
+
+header {
+  background: linear-gradient(135deg, var(--white), var(--blue-light));
+  color: white;
+  padding: 20px 40px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: var(--card-shadow);
+}
+
+header img{height:60px}
+header h1{font-size:22px;margin:0}
+header small{opacity:.9}
+
+.container{padding:40px}
+header h1 { font-size: 24px; margin: 0; font-weight: 600; }
+header small { opacity: 0.85; font-size: 14px; }
+
+.container { padding: 40px; max-width: 1400px; margin: auto; }
+
+.card {
+  background: #fff; border-radius: 16px; padding: 24px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 30px;
+}
+.card h3 { margin-top: 0; color: var(--blue); font-size: 18px; border-bottom: 2px solid #E5E7EB; padding-bottom: 10px; }
+
+/* Control Bar (Search & Export) */
+.controls { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+.search-box { flex: 1; min-width: 250px; }
+.search-box input {
+  width: 100%; padding: 12px 16px; border-radius: 10px;
+  border: 1px solid #D1D5DB; font-size: 14px; transition: 0.2s;
+}
+.search-box input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(30,58,138,0.1); }
+
+button.btn-export {
+  padding: 12px 20px; border: none; border-radius: 10px;
+  background: #10B981; color: #fff; cursor: pointer; font-weight: 500;
+  transition: 0.2s; display: flex; align-items: center; gap: 8px;
+}
+button.btn-export:hover { background: #059669; transform: translateY(-2px); }
+
+/* Table */
+.table-container { max-height: 500px; overflow-y: auto; border: 1px solid #E5E7EB; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 14px 16px; border-bottom: 1px solid #E5E7EB; font-size: 14px; text-align: left; }
+th { 
+  background: #F8FAFC; color: #4B5563; font-weight: 600; cursor: pointer; 
+  position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 2px -1px rgba(0,0,0,0.1);
+}
+th:hover { background: #F1F5F9; }
+tr:hover { background: #F9FAFB; }
+
+.highlight { background: #FEF08A; font-weight: 600; padding: 0 2px; border-radius: 2px; }
+
+/* Badges */
+.badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge-ok { background: #DEF7EC; color: #03543F; }
+.badge-no { background: #FDE8E8; color: #9B1C1C; }
+
+/* Pagination */
+.pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: 14px; }
+.page-controls button {
+  padding: 8px 16px; border: none; background: var(--blue); color: white;
+  border-radius: 8px; cursor: pointer; font-weight: 500;
+}
+.page-controls button:disabled { background: #CBD5E1; cursor: not-allowed; }
+
+/* Loading State */
+#loadingData { text-align: center; padding: 40px; color: #6B7280; font-size: 16px; }
+</style>
+</head>
+
+<body>
+
+<header>
+<img src="https://lh3.googleusercontent.com/d/1EV2vWxgrNLBDXnYf43HqpW0MDHLa3T-b" alt="BKPSDM">
+  <div>
+  <h1 style="color: #1F2937;">Status Unduhan Dokumen</h1>
+  <small style="color: #1F2937;">Pantau aktivitas unduh pegawai secara real-time</small>
+  </div>
+</header>
+
+<div class="container">
+  <div id="loadingData">⏳ Memuat data dari server, mohon tunggu...</div>
+
+  <div id="mainContent" style="display: none;">
+    <div class="card">
+      <h3>Daftar Pegawai Sudah Unduh</h3>
+      <div class="controls">
+        <div class="search-box">
+          <input type="text" id="searchSudah" placeholder="Cari Nama, NIP, atau NIK..." oninput="debounceSearch('sudah')">
+        </div>
+        <button class="btn-export" onclick="exportExcel('sudah')">📥 Export CSV</button>
+      </div>
+
+      <div class="table-container">
+        <table id="tblSudah">
+          <thead>
+            <tr>
+              <th width="5%">No</th>
+              <th onclick="sortData('sudah', 'nama')">Nama Lengkap ↕</th>
+              <th onclick="sortData('sudah', 'nip')">NIP ↕</th>
+              <th onclick="sortData('sudah', 'nik')">NIK ↕</th>
+              <th width="15%">Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+  <div id="dataInfoSudah">Menampilkan 0 data</div>
+  <div class="page-controls" id="paginationSudah" style="display:none;">
+    <button onclick="changePage('sudah', -1)" id="btnPrevSudah">Mundur</button>
+    <span id="pageInfoSudah" style="margin:0 15px;font-weight:600;">Hal 1</span>
+    <button onclick="changePage('sudah', 1)" id="btnNextSudah">Lanjut</button>
+  </div>
+</div>
+<div>
+  <select onchange="changePageSize('sudah', this.value)" style="padding:10px;border-radius:8px;border:1px solid #D1D5DB;">
+    <option value="10">10 / halaman</option>
+    <option value="25">25 / halaman</option>
+    <option value="50" selected>50 / halaman</option>
+    <option value="250">250 / halaman</option>
+  </select>
+</div>
+    </div>
+
+    <div class="card">
+      <h3>Daftar Pegawai Belum Unduh</h3>
+      <div class="controls">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Cari Nama, NIP, atau NIK..." oninput="debounceSearch('belum')">
+        </div>
+        <button class="btn-export" onclick="exportExcel('belum')">📥 Export CSV</button>
+      </div>
+
+      <div class="table-container">
+        <table id="tblBelum">
+          <thead>
+            <tr>
+              <th width="5%">No</th>
+              <th onclick="sortData('belum', 'nama')">Nama Lengkap ↕</th>
+              <th onclick="sortData('belum', 'nip')">NIP ↕</th>
+              <th onclick="sortData('belum', 'nik')">NIK ↕</th>
+              <th width="15%">Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      
+      <div class="pagination">
+        <div id="dataInfo">Menampilkan 0 data</div>
+        <div class="page-controls" id="paginationBelum" style="display: none;">
+          <button onclick="changePage('belum', -1)" id="btnPrev">Mundur</button>
+          <span id="pageInfo" style="margin: 0 15px; font-weight: 600;">Hal 1</span>
+          <button onclick="changePage('belum', 1)" id="btnNext">Lanjut</button>
+        </div>
+      </div>
+      <div>
+  <select onchange="changePageSize('belum', this.value)" style="padding:10px;border-radius:8px;border:1px solid #D1D5DB;">
+    <option value="10">10 / halaman</option>
+    <option value="25">25 / halaman</option>
+    <option value="50" selected>50 / halaman</option>
+    <option value="250">250 / halaman</option>
+  </select>
+  <button onclick="kirimReminder()" style="margin-top:15px;background:#F59E0B;">
+  📧 Kirim Reminder ke Yang Belum Download
+</button>
+<div id="progressContainer" style="display:none;margin-top:15px;">
+  <div style="background:#E5E7EB;border-radius:8px;overflow:hidden;">
+    <div id="progressBar" style="height:20px;width:0%;background:#10B981;"></div>
+  </div>
+  <div id="progressText" style="margin-top:5px;font-size:13px;"></div>
+</div>
+</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = {
+  sudah: { 
+    data: [], 
+    filtered: [], 
+    sortField: '', 
+    sortAsc: true,
+    page: 1,
+    pageSize: 50
+  },
+  belum: { 
+    data: [], 
+    filtered: [], 
+    sortField: '', 
+    sortAsc: true,
+    page: 1,
+    pageSize: 50
+  }
+};
+
+let timeout;
+
+window.onload = () => loadUserStatus();
+
+function loadUserStatus(){
+  google.script.run.withSuccessHandler(res => {
+    state.sudah.data = res.sudah || [];
+    state.sudah.filtered = [...state.sudah.data];
+    
+    state.belum.data = res.belum || [];
+    state.belum.filtered = [...state.belum.data];
+
+    document.getElementById('loadingData').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+
+    renderTable('sudah');
+    renderTable('belum');
+  }).getUserDownloadStatus();
+}
+
+/* =======================
+   SEARCH (DEBOUNCE)
+======================= */
+function debounceSearch(type){
+  clearTimeout(timeout);
+  timeout = setTimeout(() => handleSearch(type), 300);
+}
+
+function handleSearch(type){
+  const inputId = type === 'sudah' ? 'searchSudah' : 'searchInput';
+  const q = document.getElementById(inputId).value.toLowerCase().trim();
+
+  state[type].filtered = state[type].data.filter(u =>
+    String(u.nama ?? "").toLowerCase().includes(q) ||
+    String(u.nip ?? "").toLowerCase().includes(q) ||
+    String(u.nik ?? "").toLowerCase().includes(q)
+  );
+
+  state[type].page = 1;
+  renderTable(type);
+}
+
+/* =======================
+   SORTING
+======================= */
+function sortData(type, field){
+  const st = state[type];
+
+  st.sortAsc = st.sortField === field ? !st.sortAsc : true;
+  st.sortField = field;
+
+  st.filtered.sort((a,b) => {
+    const valA = String(a[field] ?? "").toLowerCase();
+    const valB = String(b[field] ?? "").toLowerCase();
+    return st.sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+  });
+
+  st.page = 1;
+  renderTable(type);
+}
+
+/* =======================
+   RENDER TABLE + PAGINATION
+======================= */
+function renderTable(type){
+  const st = state[type];
+  const tableId = type === 'sudah' ? 'tblSudah' : 'tblBelum';
+  const searchId = type === 'sudah' ? 'searchSudah' : 'searchInput';
+  const infoId = type === 'sudah' ? 'dataInfoSudah' : 'dataInfo';
+  const pagId = type === 'sudah' ? 'paginationSudah' : 'paginationBelum';
+  const prevId = type === 'sudah' ? 'btnPrevSudah' : 'btnPrev';
+  const nextId = type === 'sudah' ? 'btnNextSudah' : 'btnNext';
+  const pageInfoId = type === 'sudah' ? 'pageInfoSudah' : 'pageInfo';
+
+  const start = (st.page - 1) * st.pageSize;
+  const end = Math.min(start + st.pageSize, st.filtered.length);
+  const dataToShow = st.filtered.slice(start, end);
+  const keyword = document.getElementById(searchId).value;
+
+  buildHTML(tableId, dataToShow, type === 'sudah', keyword, start);
+
+  document.getElementById(infoId).innerText = st.filtered.length ?
+    `Menampilkan ${start + 1} - ${end} dari total ${st.filtered.length} pegawai`
+    : "Tidak ada data ditemukan";
+
+  const totalPages = Math.ceil(st.filtered.length / st.pageSize);
+  const pag = document.getElementById(pagId);
+
+  if(totalPages > 1){
+    pag.style.display = "flex";
+    document.getElementById(pageInfoId).innerText = `Hal ${st.page} / ${totalPages}`;
+    document.getElementById(prevId).disabled = st.page === 1;
+    document.getElementById(nextId).disabled = st.page === totalPages;
+  } else {
+    pag.style.display = "none";
+  }
+}
+
+function changePage(type, dir){
+  state[type].page += dir;
+  renderTable(type);
+}
+
+/* =======================
+   JUMLAH BARIS PERHALAMAN
+======================= */
+function changePageSize(type, size){
+  state[type].pageSize = parseInt(size);
+  state[type].page = 1; // reset ke halaman 1
+  renderTable(type);
+}
+/* =======================
+   BUILD TABLE BODY
+======================= */
+function buildHTML(id, data, isSudah, keyword="", startIndex=0){
+  const tbody = document.querySelector(`#${id} tbody`);
+
+  if(!data.length){
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;">Data tidak ditemukan</td></tr>`;
+    return;
+  }
+
+  const rows = data.map((u,i)=>{
+    const statusHtml = isSudah 
+      ? `<span class="badge badge-ok">SUDAH UNDUH</span>`
+      : `<span class="badge badge-no">BELUM UNDUH</span>`;
+
+    return `
+      <tr>
+        <td>${startIndex + i + 1}</td>
+        <td>${highlight(u.nama, keyword)}</td>
+        <td>${highlight(u.nip, keyword)}</td>
+        <td>${highlight(u.nik, keyword)}</td>
+        <td>${statusHtml}</td>
+      </tr>`;
+  }).join('');
+
+  tbody.innerHTML = rows;
+}
+
+/* =======================
+   SAFE HIGHLIGHT
+======================= */
+function escapeRegex(text){
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function highlight(text, keyword){
+  text = String(text ?? "");
+  if(!keyword) return text;
+
+  const safeKeyword = escapeRegex(keyword);
+  return text.replace(new RegExp(`(${safeKeyword})`, "gi"),
+    '<span class="highlight">$1</span>');
+}
+
+/* =======================
+   EXPORT CSV
+======================= */
+function exportExcel(type){
+  const data = state[type].filtered;
+  if(!data.length) return Swal.fire('Kosong','Tidak ada data untuk diekspor','info');
+
+  let csv = "No,Nama,NIP,NIK,Status\n";
+  const statusStr = type === 'sudah' ? 'SUDAH UNDUH' : 'BELUM UNDUH';
+
+  data.forEach((u,i)=>{
+    csv += `${i+1},"${u.nama ?? ""}","=""${u.nip ?? ""}""","=""${u.nik ?? ""}"",${statusStr}\n`;
+  });
+
+  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Laporan_Pegawai_${type}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+
+  Swal.fire({
+    title: 'Berhasil',
+    text: 'File CSV berhasil diunduh.',
+    icon: 'success',
+    timer: 1500,
+    showConfirmButton: false
+  });
+}
+
+function kirimReminder(){
+
+  Swal.fire({
+    title: 'Kirim Email Reminder?',
+    text: 'Email akan dikirim ke semua pegawai yang belum download.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Ya, Kirim'
+  }).then((result)=>{
+
+    if(!result.isConfirmed) return;
+
+    document.getElementById("progressContainer").style.display="block";
+    document.getElementById("progressBar").style.width="30%";
+    document.getElementById("progressText").innerText="Memproses data...";
+
+    google.script.run
+  .withSuccessHandler(res=>{
+    Swal.fire({
+      icon:'success',
+      title:'Proses Dimulai',
+      text:'Total '+res.total+' email akan dikirim bertahap (50 per menit).'
+    });
+  })
+  .startReminderBatch();
+  });
+}
+</script>
+
+</body>
+</html>

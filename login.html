@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Dokumen PPPK</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+:root {
+  --green: #10B981;
+  --green-dark: #059669;
+  --blue: #014f8f;
+  --blue-light: #3B82F6;
+  --orange: #F59E0B;
+  --text-main: #1F2937;
+  --text-muted: #6B7280;
+  --bg-main: #F3F4F6;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: 'Poppins', sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+
+.wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ================= KIRI (BRANDING) ================= */
+.left {
+  flex: 1.2;
+  background: linear-gradient(135deg, var(--green-dark), var(--blue));
+  color: white;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.logo-row {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.logo-row img {
+  height: 70px;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+}
+
+.left h1 {
+  font-size: 36px;
+  font-weight: 700;
+  margin: 20px 0 10px;
+  line-height: 1.3;
+}
+
+.left h1 span {
+  color: var(--orange);
+}
+
+.left p {
+  font-size: 15px;
+  max-width: 500px;
+  line-height: 1.7;
+  opacity: 0.9;
+  font-weight: 300;
+}
+
+.qr-container {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 15px;
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  margin-top: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.qr-container img {
+  border-radius: 10px;
+  transition: transform 0.3s ease;
+}
+
+.qr-container img:hover {
+  transform: scale(1.05);
+}
+
+/* ================= KANAN (FORM LOGIN) ================= */
+.right {
+  flex: 1;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.card {
+  width: 100%;
+  max-width: 400px;
+}
+
+.card h2 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  color: var(--blue);
+}
+
+.card p.subtitle {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-bottom: 20;
+}
+
+.input-group {
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: var(--text-main);
+}
+
+input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #D1D5DB;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  background: #F9FAFB;
+}
+
+input:focus {
+  border-color: var(--blue);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.1);
+  outline: none;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  color: white;
+  background: var(--blue);
+  transition: all 0.3s ease;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+button:hover {
+  background: #1E40AF;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2);
+}
+
+button:disabled {
+  background: #9CA3AF;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ===== HASIL DOWNLOAD ===== */
+.result-box {
+  margin-top: 25px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  display: none;
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.badge.green { background: #DEF7EC; color: #03543F; }
+.badge.red { background: #FDE8E8; color: #9B1C1C; }
+
+.doc-link {
+  display: block;
+  padding: 12px;
+  margin-top: 10px;
+  background: white;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--blue);
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.doc-link:hover {
+  border-color: var(--blue);
+  background: #EFF6FF;
+}
+
+.doc-locked {
+  display: block;
+  padding: 12px;
+  margin-top: 10px;
+  background: #F3F4F6;
+  border: 1px dashed #D1D5DB;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Spinner */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 1s ease-in-out infinite;
+  display: none;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 768px) {
+  .wrapper { flex-direction: column; }
+  .left { padding: 40px 20px; }
+  .right { padding: 40px 20px; }
+  .left h1 { font-size: 28px; }
+}
+</style>
+</head>
+
+<body>
+<div class="wrapper">
+  <div class="left">
+    <div class="logo-row">
+      <img src="https://lh3.googleusercontent.com/d/1p4QAxMfVFK0buaN4LPyCSJu5sKdPVtco" alt="Pemkab">
+      <img src="https://lh3.googleusercontent.com/d/1EV2vWxgrNLBDXnYf43HqpW0MDHLa3T-b" alt="BKPSDM">
+    </div>
+    <div style="font-size: 20px; font-weight: 600; letter-spacing: 1px;">Pemerintah Kabupaten Sumbawa</div>
+    <div style="font-size: 14px; opacity: 0.8; margin-bottom: 20px;">Badan Kepegawaian dan Pengembangan Sumber Daya Manusia</div>
+    
+    <h1>Portal Dokumen<br><span>PPPK Paruh Waktu</span></h1>
+    <p>Sistem Layanan Elektronik penyediaan dokumen resmi Surat Keputusan (SK) dan Surat Perjanjian Kerja (SPK) Digital.</p>
+
+    <div class="qr-container">
+      <a href="https://drive.google.com/file/d/1vv0FjgZLnPfl7Tl_qPYKjTqO9eg948AO/view" target="_blank">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=https://drive.google.com/file/d/1vv0FjgZLnPfl7Tl_qPYKjTqO9eg948AO/view" alt="QR Panduan">
+      </a>
+      <div style="font-size: 12px; margin-top: 10px;">Scan/Klik QR untuk Panduan Unduh</div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="card">
+      <h2>DOWNLOAD DOKUMEN</h2>
+      <p class="subtitle">Masukkan Identitas Kependudukan dan Kepegawaian Anda.</p>
+      <div class="input-group">
+        <label for="nik">Nomor Induk Kependudukan (NIK/KTP)</label>
+        <input type="text" id="nik" maxlength="16" placeholder="Masukkan 16 digit NIK..." oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+      </div>
+
+      <div class="input-group">
+        <label for="nip">Nomor Induk Pegawai (NIP)</label>
+        <input type="text" id="nip" maxlength="18" placeholder="Masukkan 18 digit NIP..." oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+      </div>
+
+      <button id="btn" onclick="login()">
+        <span class="spinner" id="spinner"></span>
+        <span id="btnText">Cari & Unduh Dokumen</span>
+      </button>
+
+      <div class="result-box" id="resultBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function login() {
+  const nik = document.getElementById('nik').value.trim();
+  const nip = document.getElementById('nip').value.trim();
+
+  if(nik.length !== 16 || nip.length !== 18) {
+    Swal.fire({ icon: 'warning', title: 'Oops...', text: 'NIK harus 16 digit dan NIP harus 18 digit angka dan tidak boleh kosong!' });
+    return;
+  }
+
+  // Loading State
+  document.getElementById('btn').disabled = true;
+  document.getElementById('spinner').style.display = 'block';
+  document.getElementById('btnText').innerText = 'Memeriksa Data...';
+  document.getElementById('resultBox').style.display = 'none';
+
+  google.script.run
+    .withSuccessHandler(showResult)
+    .withFailureHandler(showError)
+    .loginAndGetDocs(nik, nip);
+}
+
+function showResult(res) {
+  resetBtn();
+
+  if (!res || res.status === false) {
+    Swal.fire({ icon: 'error', title: 'Data Tidak Ditemukan', text: res?.message || 'Terjadi kesalahan sistem.' });
+    return;
+  }
+
+  const locked = res.downloadCount >= res.maxDownload;
+  const badgeClass = locked ? 'green' : 'red';
+  const badgeText = locked ? 'SUDAH DOWNLOAD' : 'BELUM DOWNLOAD';
+  const sisa = res.maxDownload - res.downloadCount;
+
+  let html = `
+    <span class="badge ${badgeClass}">${badgeText}</span>
+    <h3 style="margin: 0 0 5px; font-size: 18px; color: #1E3A8A;">${res.nama}</h3>
+    <div style="font-size: 13px; color: #6B7280; margin-bottom: 15px;">
+     Jabatan: ${res.jabatan} <br> NIP: ${res.nip}
+    </div>
+    <div style="font-size: 13px; font-weight: 600; margin-bottom: 10px; color: ${locked ? '#DC2626' : '#059669'};">
+      Sisa Kuota Unduh: ${sisa < 0 ? 0 : sisa}x
+    </div>
+  `;
+
+  if (!res.files || res.files.length === 0) {
+    html += `<div class="doc-locked">📄 Dokumen Anda belum tersedia.</div>`;
+  } else {
+    res.files.forEach(f => {
+      html += locked
+        ? `<div class="doc-locked">🔒 ${f.name} (Terkunci)</div>`
+        : `<a href="#" 
+      onclick="downloadFile('${res.nik}','${res.nip}','${f.link}')" 
+      class="doc-link">
+      📥 Unduh ${f.name}
+   </a>`;
+    });
+    
+    if(!locked) {
+      Swal.fire({ icon: 'success', title: 'DATA DITEMUKAN', text: 'Dokumen Anda siap diunduh, Silakan klik link yang muncul.', timer: 2000, showConfirmButton: false });
+    }
+  }
+
+  document.getElementById('resultBox').innerHTML = html;
+  document.getElementById('resultBox').style.display = 'block';
+}
+
+function recordDownload(nik, nip){
+
+  try {
+
+    const monthKey = Utilities.formatDate(new Date(),"GMT+8","yyyyMM");
+    const sh = getLogSheet();
+    const logs = sh.getDataRange().getValues();
+
+    let count = 0;
+
+    for(let i=1;i<logs.length;i++){
+      if(logs[i][1]==nik &&
+         logs[i][2]==nip &&
+         logs[i][3]==="DOWNLOAD" &&
+         Utilities.formatDate(new Date(logs[i][0]),"GMT+8","yyyyMM")==monthKey){
+        count++;
+      }
+    }
+
+    if(count >= MAX_DOWNLOAD){
+      return {status:false, message:"Kuota habis"};
+    }
+
+    sh.appendRow([
+      new Date(),
+      nik,
+      nip,
+      "DOWNLOAD",
+      Session.getActiveUser().getEmail() || "anonymous"
+    ]);
+
+    return {status:true};
+
+  } catch(err){
+    return {status:false, message: err.message};
+  }
+}
+
+async function downloadFile(nik, nip, link){
+
+  const newTab = window.open("", "_blank");
+
+  const ip = await getClientIP();
+  const userAgent = navigator.userAgent;
+
+  google.script.run
+    .withSuccessHandler(res => {
+
+      if(!res.status){
+        newTab.close();
+        Swal.fire({
+          icon:'error',
+          title:'Kuota Habis',
+          text:res.message
+        });
+        return;
+      }
+
+      newTab.location.href = link;
+
+    })
+    .withFailureHandler(err => {
+
+      newTab.close();
+
+      Swal.fire({
+        icon:'error',
+        title:'Server Error',
+        text:'Gagal terhubung ke server'
+      });
+
+      console.error(err);
+    })
+    .recordDownload(nik, nip, ip, userAgent);
+}
+
+
+function showError(err) {
+  resetBtn();
+  Swal.fire({ icon: 'error', title: 'Koneksi Terputus', text: 'Gagal terhubung ke server Google.' });
+}
+
+function resetBtn() {
+  document.getElementById('btn').disabled = false;
+  document.getElementById('spinner').style.display = 'none';
+  document.getElementById('btnText').innerText = 'Cari & Unduh Dokumen';
+}
+
+async function getClientIP(){
+  try{
+    const res = await fetch("https://api.ipify.org?format=json");
+    const data = await res.json();
+    return data.ip;
+  }catch(e){
+    return "unknown";
+  }
+}
+</script>
+</body>
+</html>
